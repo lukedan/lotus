@@ -924,8 +924,8 @@ namespace lotus::helpers {
 						ImGui::EndTable();
 					}
 				}
-				ImGui::End();
 			}
+			ImGui::End();
 		}
 
 		/// Processes a single frame.

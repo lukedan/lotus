@@ -81,7 +81,11 @@ namespace lotus::physics {
 
 		std::vector<_body_aabb_update> bodies_to_update;
 		std::vector<_body_aabb_update> bodies_to_add;
-		for (const _body_aabb_update &update : _bodies_to_update) {
+		for (_body_aabb_update update : _bodies_to_update) {
+			// filter out NaNs
+			if (update.new_aabb.min.has_nan() || update.new_aabb.max.has_nan()) {
+				update.new_aabb = aab3s::create_infinity().negated();
+			}
 			if (update.target->node->get_parent()) {
 				bodies_to_update.emplace_back(update);
 			} else {
@@ -90,12 +94,12 @@ namespace lotus::physics {
 		}
 		_bodies_to_update.clear();
 
+		std::vector<body_data_pair> add_contacts;
+		std::vector<body_data_pair> remove_contacts;
 		{
 			profiler::scope p2(u8"Update AABBs");
 
 			// update each body, recording removed and added overlaps
-			std::vector<body_data_pair> add_contacts;
-			std::vector<body_data_pair> remove_contacts;
 			for (const _body_aabb_update &cur : bodies_to_update) {
 				{
 					profiler::scope p3(u8"Dual Query");
@@ -106,7 +110,7 @@ namespace lotus::physics {
 								remove_contacts.emplace_back(cur.target, other->value);
 							}
 						}, [&](const body_bvh::leaf_node *other) {
-							if (cur.target != other->value) {
+							if (cur.target != other->value && !is_collision_disabled(cur.target, other->value)) {
 								add_contacts.emplace_back(cur.target, other->value);
 							}
 						}, [](const body_bvh::leaf_node*) {
@@ -141,11 +145,15 @@ namespace lotus::physics {
 					_body_bvh.insert(add.target->node, add.new_aabb);
 				}
 			}
+		}
 
-			// process removed and added overlaps by three-way "merging" them with the current list of overlaps
+		std::vector<overlap_data> new_overlaps;
+		{ // process removed and added overlaps by three-way "merging" them with the current list of overlaps
+			profiler::scope p3(u8"Update Overlaps");
 			std::ranges::sort(add_contacts);
 			std::ranges::sort(remove_contacts);
 			std::vector<overlap_data> old_overlaps = std::exchange(_overlaps, {});
+			new_overlaps.reserve(old_overlaps.size() + add_contacts.size());
 			auto add_it = add_contacts.begin();
 			auto remove_it = remove_contacts.begin();
 			auto overlap_it = old_overlaps.begin();
@@ -155,9 +163,18 @@ namespace lotus::physics {
 				overlap_it != old_overlaps.end()
 			) {
 				// disregard overlaps that are both added and removed - its status hasn't changed
-				while (add_it != add_contacts.end() && remove_it != remove_contacts.end() && *add_it == *remove_it) {
-					++add_it;
-					++remove_it;
+				const auto skip_new_item = [&]() {
+					return
+						add_it != add_contacts.end() &&
+						remove_it != remove_contacts.end() &&
+						*add_it == *remove_it;
+				};
+				if (skip_new_item()) {
+					do {
+						++add_it;
+						++remove_it;
+					} while (skip_new_item());
+					continue;
 				}
 				// check if we take from the add queue
 				if (
@@ -165,15 +182,25 @@ namespace lotus::physics {
 					(remove_it == remove_contacts.end() || *add_it < *remove_it) &&
 					(overlap_it == old_overlaps.end() || *add_it < overlap_it->bodies)
 				) {
-					_overlaps.emplace_back(*add_it);
+					new_overlaps.emplace_back(*add_it);
 					++add_it;
+					continue;
+				}
+				// the remove list can contain pairs with collision disabled; skip over them
+				if (
+					overlap_it != old_overlaps.end() &&
+					remove_it != remove_contacts.end() &&
+					*remove_it < overlap_it->bodies
+				) {
+					crash_if(!is_collision_disabled(remove_it->first, remove_it->second));
+					++remove_it;
 					continue;
 				}
 				// otherwise, process an old overlap
 				crash_if(overlap_it == old_overlaps.end());
 				if (remove_it == remove_contacts.end() || *remove_it != overlap_it->bodies) {
 					// take from the old queue
-					_overlaps.emplace_back(std::move(*overlap_it));
+					new_overlaps.emplace_back(std::move(*overlap_it));
 				} else { // this overlap is erased - ignore
 					++remove_it;
 				}

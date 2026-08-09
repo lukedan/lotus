@@ -5,6 +5,7 @@
 
 #include "lotus/logging.h"
 #include "lotus/utils/profiler.h"
+#include "lotus/utils/job_system.h"
 #include "lotus/collision/algorithms/contact_manifold.h"
 #include "lotus/collision/contact.h"
 
@@ -34,7 +35,7 @@ namespace lotus::physics {
 	}
 
 
-	void world::update_contact_constraints() {
+	void world::update_contact_constraints(job_system::manager &job_man) {
 		profiler::scope p1;
 
 		++_timestamp;
@@ -209,9 +210,25 @@ namespace lotus::physics {
 		}
 
 		{ // finally, update all existing contacts
-			profiler::scope p2(u8"Detect Collisions");
-			for (overlap_data &overlap : _overlaps) {
-				overlap.update_contact();
+			if (multithreaded) {
+				const auto num_overlaps = static_cast<u32>(new_overlaps.size());
+				job_system::resource_handle input_overlaps =
+					job_man.create_resource_with_value<std::vector<overlap_data>>(std::move(new_overlaps));
+				job_system::resource_handle output_overlaps = job_man.create_resource<std::vector<overlap_data>>();
+				job_man.schedule_multi_job(
+					+[](u32, overlap_data input) -> std::tuple<overlap_data> {
+						profiler::scope p1(u8"Update Overlap");
+						input.update_contact();
+						return { input };
+					},
+					{ input_overlaps }, { output_overlaps }, num_overlaps
+				);
+				_overlaps = job_man.get_resource_value_blocking<std::vector<overlap_data>>(output_overlaps);
+			} else {
+				for (overlap_data &overlap : new_overlaps) {
+					overlap.update_contact();
+				}
+				_overlaps = std::move(new_overlaps);
 			}
 		}
 	}

@@ -24,8 +24,8 @@ public:
 
 	void timestep(scalar dt) override {
 		std::visit(
-			[dt](auto &solver) {
-				solver.timestep(dt);
+			[this, dt](auto &solver) {
+				solver.timestep(dt, *_get_test_context().job_manager);
 			},
 			_solver
 		);
@@ -92,6 +92,7 @@ public:
 		ImGui_SliderT("AABB Prediction", &_world.aabb_prediction, 0.0f, 1.0f);
 		ImGui::Text("Overlaps: %u", static_cast<u32>(_world.get_overlaps().size()));
 		ImGui::Text("Contacts: %u", num_contacts);
+		ImGui::Checkbox("Multithreaded", &_world.multithreaded);
 
 		ImGui::Separator();
 		ImGui::SliderFloat("Bullet Velocity", &_bullet_velocity, 0.0f, 50.0f);

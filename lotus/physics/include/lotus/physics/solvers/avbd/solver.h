@@ -29,7 +29,7 @@ namespace lotus::physics::solvers::avbd {
 		constexpr static scalar hinge_constant = 2.0f;
 
 		/// Advances the simulation by one timestep.
-		void timestep(scalar dt);
+		void timestep(scalar dt, job_system::manager&);
 
 		world *physics_world = nullptr; ///< The physics world.
 		u32 num_iterations = 8; ///< The number of iterations per time step.
@@ -156,7 +156,7 @@ namespace lotus::physics::solvers::avbd {
 			return _compute_raw_contact_error(contact, contact_point) - contact_damping * dual_point.initial_error;
 		}
 		/// Prepares rigid body simulation by computing body step data for all bodies.
-		[[nodiscard]] _body_step_data _prepare_bodies(scalar dt) const;
+		[[nodiscard]] _body_step_data _prepare_bodies(scalar dt, job_system::manager&) const;
 		/// Updates all rigid bodies by a single iteration.
 		void _solve_bodies(scalar dt, const _body_step_data&);
 		/// Updates all rigid body dual variables.

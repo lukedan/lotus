@@ -13,6 +13,10 @@
 #include "lotus/physics/constraints/contact.h"
 #include "lotus/physics/constraints/pin.h"
 
+namespace lotus::job_system {
+	class manager;
+}
+
 namespace lotus::physics {
 	/// A physics world that contains bodies that interact.
 	class world {
@@ -90,6 +94,8 @@ namespace lotus::physics {
 		};
 		/// Data associated with two bodies with overlapping AABBs.
 		struct overlap_data {
+			/// Default constructor.
+			overlap_data() = default;
 			/// Initializes \ref bodies.
 			explicit overlap_data(body_data_pair bs) : bodies(bs) {
 			}
@@ -136,7 +142,7 @@ namespace lotus::physics {
 		}
 
 		/// Detects collisions and updates \ref contacts.
-		void update_contact_constraints();
+		void update_contact_constraints(job_system::manager&);
 
 		/// Marks the body for an AABB update if necessary.
 		void on_body_moved(body_data*);
@@ -161,6 +167,7 @@ namespace lotus::physics {
 		scalar aabb_prediction = 1.0f / 30.0f;
 		/// Amount to expand AABBs by.
 		scalar aabb_expansion = 0.01f;
+		bool multithreaded = true; ///< Whether to enable multithreaded processing.
 
 		std::vector<constraints::spring> springs; ///< All spring constraints.
 		std::vector<constraints::pin> pins; ///< All pin constraints.

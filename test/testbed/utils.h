@@ -30,6 +30,7 @@ struct test_context {
 	lotus::renderer::assets::handle<lotus::renderer::assets::shader> ssao_cs = nullptr;
 	lotus::renderer::assets::handle<lotus::renderer::assets::shader> sky_ps = nullptr;
 	lotus::renderer::assets::manager *asset_manager = nullptr;
+	lotus::job_system::manager *job_manager = nullptr;
 	lotus::camera_parameters<f32> camera_params = lotus::uninitialized;
 	lotus::camera<f32> camera = lotus::uninitialized;
 	lotus::renderer::pool resource_pool = nullptr;

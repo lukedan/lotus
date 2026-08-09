@@ -6,7 +6,7 @@
 #include "lotus/physics/world.h"
 
 namespace lotus::physics::solvers::xpbd {
-	void solver::timestep(scalar dt) {
+	void solver::timestep(scalar dt, job_system::manager &job_man) {
 		scalar dt2 = dt * dt;
 		scalar inv_dt2 = 1.0f / dt2;
 
@@ -36,7 +36,7 @@ namespace lotus::physics::solvers::xpbd {
 		}
 
 		{ // detect collisions
-			physics_world->update_contact_constraints();
+			physics_world->update_contact_constraints(job_man);
 			contact_constraints.clear();
 			physics_world->for_each_contact([&](const constraints::rigid_body_contact &contact) {
 				// TODO better storage

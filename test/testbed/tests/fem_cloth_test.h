@@ -93,7 +93,7 @@ public:
 			_sphere_yz[0],
 			_sphere_yz[1]
 		};
-		_engine.timestep(dt);
+		_engine.timestep(dt, *_get_test_context().job_manager);
 	}
 
 	void render(

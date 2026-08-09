@@ -15,6 +15,9 @@
 #include "constraints/face.h"
 #include "constraints/bend.h"
 
+namespace lotus::job_system {
+	class manager;
+}
 namespace lotus::physics {
 	class world;
 }
@@ -28,7 +31,7 @@ namespace lotus::physics::solvers::xpbd {
 	class solver {
 	public:
 		/// Executes one time step with the given delta time in seconds and the given number of iterations.
-		void timestep(scalar dt);
+		void timestep(scalar dt, job_system::manager&);
 
 
 		/// Handles the collision between a plane and a particle.

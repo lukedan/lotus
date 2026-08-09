@@ -8,6 +8,7 @@
 #include <lotus/math/matrix.h>
 #include <lotus/math/vector.h>
 #include <lotus/utils/camera.h>
+#include <lotus/utils/job_system.h>
 
 #include "camera_control.h"
 #include "utils.h"
@@ -123,6 +124,7 @@ protected:
 	f32 _scroll_sensitivity = 0.95f;
 	lotus::camera_control<f32> _camera_control = nullptr;
 
+	std::unique_ptr<lotus::job_system::manager> _job_manager; ///< Job manager.
 	test_context _test_context; ///< Test context.
 	std::vector<_test_creator> _tests; ///< The list of tests.
 
@@ -311,6 +313,9 @@ protected:
 		_test_context.asset_manager = _assets.get();
 		_test_context.resource_pool = _context->request_pool(u8"Test Resource Pool");
 		_test_context.upload_pool = _context->request_pool(u8"Test Upload Pool", _context->get_upload_memory_type_index());
+
+		_job_manager = std::make_unique<lotus::job_system::manager>(lotus::job_system::manager::spawn_workers(std::thread::hardware_concurrency() - 1));
+		_test_context.job_manager = _job_manager.get();
 
 		_reset_camera();
 

@@ -7,6 +7,9 @@
 #include "lotus/physics/constraints/hinge.h"
 #include "lotus/physics/constraints/pin.h"
 
+namespace lotus::job_system {
+	class manager;
+}
 namespace lotus::physics {
 	class world;
 }
@@ -16,7 +19,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 	class solver {
 	public:
 		/// Solves all contacts.
-		void timestep(scalar delta_time);
+		void timestep(scalar delta_time, job_system::manager&);
 
 		world *physics_world = nullptr; ///< The physics world.
 		u32 num_substeps = 4;

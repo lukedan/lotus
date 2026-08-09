@@ -30,9 +30,9 @@ namespace lotus::physics::solvers::avbd {
 	}
 
 
-	void solver::timestep(scalar dt) {
+	void solver::timestep(scalar dt, job_system::manager &job_man) {
 		// prepare rigid bodies
-		_body_step_data body_step_data = _prepare_bodies(dt);
+		_body_step_data body_step_data = _prepare_bodies(dt, job_man);
 
 		// prepare particles
 		particle_prev_accelerations.resize(particles.size(), zero);
@@ -70,19 +70,14 @@ namespace lotus::physics::solvers::avbd {
 		};
 	}
 
-	solver::_body_step_data solver::_prepare_bodies(scalar dt) const {
+	solver::_body_step_data solver::_prepare_bodies(scalar dt, job_system::manager &job_man) const {
 		_body_step_data result;
-
-		physics_world->update_contact_constraints();
 
 		const usize num_bodies = physics_world->get_bodies().size();
 		result.bodies.reserve(num_bodies);
 		for (const std::unique_ptr<world::body_data> &body_data : physics_world->get_bodies()) {
 			result.bodies.emplace_back(body_data.get());
 		}
-		physics_world->for_each_contact([&](const constraints::rigid_body_contact &contact) {
-			result.contacts.emplace_back(&contact);
-		});
 
 		// compute initial and inertial positions
 		result.initial_positions.reserve(result.bodies.size());
@@ -106,6 +101,11 @@ namespace lotus::physics::solvers::avbd {
 				0.5f * quat::from_vec3_xyz(delta_angular_velocity) * b.state.position.orientation
 			);
 		}
+
+		physics_world->update_contact_constraints(job_man);
+		physics_world->for_each_contact([&](const constraints::rigid_body_contact &contact) {
+			result.contacts.emplace_back(&contact);
+		});
 
 		// compute inverse constraint association
 		const auto find_body_idx = [&](const body *b) -> usize {

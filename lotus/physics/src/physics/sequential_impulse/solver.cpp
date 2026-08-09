@@ -205,13 +205,13 @@ namespace lotus::physics::solvers::sequential_impulse {
 #pragma endregion
 
 
-	void solver::timestep(scalar full_dt) {
+	void solver::timestep(scalar full_dt, job_system::manager &job_man) {
 		profiler::scope p1;
 
 		const scalar substep_dt = full_dt / static_cast<scalar>(num_substeps);
 		const scalar baumgarte_coeff = baumgarte_stabilization;
 
-		physics_world->update_contact_constraints();
+		physics_world->update_contact_constraints(job_man);
 
 		// TODO ugly
 		u32 num_contacts = 0;

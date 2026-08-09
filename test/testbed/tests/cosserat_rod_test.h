@@ -37,8 +37,8 @@ public:
 		_sphere_xpbd.state.position.position += collider_offset;
 
 
-		_solver_avbd.timestep(dt);
-		_solver_xpbd.timestep(dt);
+		_solver_avbd.timestep(dt, *_get_test_context().job_manager);
+		_solver_xpbd.timestep(dt, *_get_test_context().job_manager);
 
 		_time += dt * _move_scale;
 		_collider_time += dt * _collider_move_scale;

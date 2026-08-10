@@ -23,6 +23,7 @@ public:
 	}
 
 	void timestep(scalar dt) override {
+		test::timestep(dt);
 		std::visit(
 			[this, dt](auto &solver) {
 				solver.timestep(dt, *_get_test_context().job_manager);
@@ -46,6 +47,8 @@ public:
 	}
 
 	void soft_reset() override {
+		test::soft_reset();
+
 		_world = lotus::physics::world();
 		std::visit(
 			[this]<typename Solver>(Solver &solver) {
@@ -67,6 +70,8 @@ public:
 	}
 
 	void gui() override {
+		test::gui();
+
 		if (ImGui::BeginCombo("Solver", solver_creators[_solver.index()].name)) {
 			for (usize i = 0; i < solver_creators.size(); ++i) {
 				const solver_creator &creator = solver_creators[i];

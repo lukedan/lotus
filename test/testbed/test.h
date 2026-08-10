@@ -29,10 +29,14 @@ public:
 
 
 	/// Updates the simulation.
-	virtual void timestep(scalar dt) = 0;
+	virtual void timestep(scalar dt) {
+		++_timestep;
+	}
 	/// Resets the simulation without resetting the parameters. This function is also an opportunity to update any
 	/// parameters that cannot be easily updated mid-simulation.
-	virtual void soft_reset() = 0;
+	virtual void soft_reset() {
+		_timestep = 0;
+	}
 
 	/// Renders the scene.
 	virtual void render(
@@ -41,6 +45,7 @@ public:
 	) = 0;
 	/// Displays the test-specific GUI.
 	virtual void gui() {
+		ImGui::Text("Timestep: %" PRIu64, _timestep);
 	}
 	/// Key press callback.
 	virtual void on_key_down(lotus::system::window_events::key_down&) {
@@ -54,5 +59,6 @@ protected:
 		return *_test_context;
 	}
 private:
+	u64 _timestep = 0;
 	test_context *_test_context; ///< The test context.
 };

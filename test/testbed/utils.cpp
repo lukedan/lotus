@@ -367,6 +367,7 @@ void debug_render::draw_world(const lotus::physics::world &world) {
 			if (ctx->draw_contact_points) {
 				draw_point(p1, lotus::linear_rgba_f32(1.0f, 0.0f, 0.0f, 1.0f));
 				draw_point(p2, lotus::linear_rgba_f32(0.0f, 1.0f, 0.0f, 1.0f));
+				draw_line(p1, p2, lotus::linear_rgba_f32(1.0f, 1.0f, 0.0f, 1.0f));
 			}
 			if (ctx->draw_contact_normals) {
 				draw_line(p1, p1 + c.tangents.normal * 0.1f, lotus::linear_rgba_f32(0.0f, 0.0f, 1.0f, 1.0f));

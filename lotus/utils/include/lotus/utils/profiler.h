@@ -14,6 +14,9 @@
 #ifdef __aarch64__
 #	include <arm_acle.h>
 #endif
+#if _WIN32
+#	include <Windows.h>
+#endif
 
 #include "lotus/common.h"
 
@@ -26,6 +29,10 @@ namespace lotus::profiler {
 	[[nodiscard]] inline time_t get_timer() {
 #ifdef __aarch64__
 		return __arm_rsr64("CNTVCT_EL0");
+#elif _WIN32
+		LARGE_INTEGER timer;
+		crash_if(!QueryPerformanceCounter(&timer));
+		return timer.QuadPart;
 #else
 #	error "Not implemented"
 #endif
@@ -34,6 +41,10 @@ namespace lotus::profiler {
 	[[nodiscard]] inline u64 get_timer_frequency() {
 #ifdef __aarch64__
 		return __arm_rsr64("CNTFRQ_EL0");
+#elif _WIN32
+		LARGE_INTEGER freq;
+		crash_if(!QueryPerformanceFrequency(&freq));
+		return freq.QuadPart;
 #else
 #	error "Not implemented"
 #endif

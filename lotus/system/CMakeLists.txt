@@ -43,10 +43,12 @@ elseif(WIN32)
 			"include/lotus/system/platforms/windows/application.h"
 			"include/lotus/system/platforms/windows/common.h"
 			"include/lotus/system/platforms/windows/details.h"
+			"include/lotus/system/platforms/windows/thread_handle.h"
 			"include/lotus/system/platforms/windows/window.h"
 		PRIVATE
 			"src/system/platforms/windows/application.cpp"
 			"src/system/platforms/windows/details.cpp"
+			"src/system/platforms/windows/thread_handle.cpp"
 			"src/system/platforms/windows/window.cpp")
 	set(LOTUS_SYSTEM_PLATFORM_INCLUDE_DIR "lotus/system/platforms/windows/")
 	target_compile_definitions(lotus_system

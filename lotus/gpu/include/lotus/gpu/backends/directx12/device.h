@@ -40,7 +40,7 @@ namespace lotus::gpu::backends::directx12 {
 		}
 
 		/// Calls \p IDXGISwapChain3::GetCurrentBackBufferIndex().
-		[[nodiscard]] back_buffer_info acquire_back_buffer(swap_chain&);
+		[[nodiscard]] std::tuple<image2d, fence*, swap_chain_status> acquire_back_buffer(swap_chain&);
 		/// Calls \p IDXGISwapChain3::ResizeBuffers().
 		void resize_swap_chain_buffers(swap_chain&, cvec2u32);
 
@@ -243,7 +243,7 @@ namespace lotus::gpu::backends::directx12 {
 		/// Fills out the \p D3D12_RAYTRACING_INSTANCE_DESC structure.
 		[[nodiscard]] instance_description get_bottom_level_acceleration_structure_description(
 			bottom_level_acceleration_structure&,
-			mat44f trans, u32 id, u8 mask, u32 hit_group_offset,
+			mat44f32 trans, u32 id, u8 mask, u32 hit_group_offset,
 			raytracing_instance_flags
 		) const;
 

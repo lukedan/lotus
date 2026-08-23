@@ -14,23 +14,18 @@
 #include "lotus/gpu/descriptors.h"
 
 namespace lotus::gpu::backends::directx12 {
-	back_buffer_info device::acquire_back_buffer(swap_chain &s) {
-		back_buffer_info result = uninitialized;
-		result.index        = static_cast<u32>(s._swap_chain->GetCurrentBackBufferIndex());
-		result.on_presented = s._synchronization[result.index].notify_fence;
-		result.status       = swap_chain_status::ok;
-		return result;
+	std::tuple<image2d, fence*, swap_chain_status> device::acquire_back_buffer(swap_chain &s) {
+		image2d result = nullptr;
+		const UINT buffer_index = s._swap_chain->GetCurrentBackBufferIndex();
+		_details::assert_dx(s._swap_chain->GetBuffer(buffer_index, IID_PPV_ARGS(&result._image)));
+		return { result, &s._notify_fence[buffer_index], swap_chain_status::ok };
 	}
 
 	void device::resize_swap_chain_buffers(swap_chain &s, cvec2u32 size) {
 		_details::assert_dx(s._swap_chain->ResizeBuffers(
-			static_cast<UINT>(s.get_image_count()), static_cast<UINT>(size[0]), static_cast<UINT>(size[1]),
+			static_cast<UINT>(s._notify_fence.size()), static_cast<UINT>(size[0]), static_cast<UINT>(size[1]),
 			DXGI_FORMAT_UNKNOWN, 0
 		));
-		for (auto &sync : s._synchronization) {
-			sync.next_fence = nullptr;
-			sync.notify_fence = nullptr;
-		}
 	}
 
 	command_allocator device::create_command_allocator(command_queue &q) {
@@ -985,7 +980,7 @@ namespace lotus::gpu::backends::directx12 {
 
 	instance_description device::get_bottom_level_acceleration_structure_description(
 		bottom_level_acceleration_structure &as,
-		mat44f trans, u32 id, u8 mask, u32 hit_group_offset,
+		mat44f32 trans, u32 id, u8 mask, u32 hit_group_offset,
 		raytracing_instance_flags flags
 	) const {
 		instance_description result = uninitialized;

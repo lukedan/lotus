@@ -42,10 +42,10 @@ namespace lotus::system::platforms::windows {
 		_details::assert_win32(ReleaseCapture());
 	}
 
-	cvec2s window::get_size() const {
+	cvec2f64 window::get_size() const {
 		RECT rect = {};
 		_details::assert_win32(GetClientRect(_hwnd, &rect));
-		return cvec2s(static_cast<usize>(rect.right), static_cast<usize>(rect.bottom));
+		return cvec2f64(rect.right, rect.bottom);
 	}
 
 	void window::set_title(std::u8string_view title) {

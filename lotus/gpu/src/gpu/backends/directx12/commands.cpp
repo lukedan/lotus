@@ -268,6 +268,10 @@ namespace lotus::gpu::backends::directx12 {
 		_list->RSSetScissorRects(static_cast<UINT>(vec.size()), vec.data());
 	}
 
+	void command_list::set_stencil_reference(u32 value) {
+		_list->OMSetStencilRef(value);
+	}
+
 	void command_list::copy_buffer(
 		const buffer &from, usize off1, buffer &to, usize off2, usize size
 	) {
@@ -495,13 +499,9 @@ namespace lotus::gpu::backends::directx12 {
 	}
 
 	swap_chain_status command_queue::present(swap_chain &chain) {
-		UINT index = chain._swap_chain->GetCurrentBackBufferIndex();
+		const UINT index = chain._swap_chain->GetCurrentBackBufferIndex();
 		_details::assert_dx(chain._swap_chain->Present(0, 0));
-		auto &sync = chain._synchronization[index];
-		sync.notify_fence = sync.next_fence;
-		if (sync.notify_fence) {
-			_queue->Signal(sync.notify_fence->_fence.Get(), static_cast<UINT64>(synchronization_state::set));
-		}
+		_queue->Signal(chain._notify_fence[index]._fence.Get(), static_cast<UINT64>(synchronization_state::set));
 		return swap_chain_status::ok;
 	}
 

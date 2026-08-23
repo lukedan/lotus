@@ -404,7 +404,7 @@ namespace lotus::gpu::backends::directx12::_details {
 
 
 		D3D12_VIEWPORT to_viewport(const viewport &vp) {
-			cvec2f size = vp.xy.signed_size();
+			cvec2f32 size = vp.xy.signed_size();
 			D3D12_VIEWPORT result = {};
 			result.TopLeftX = vp.xy.min[0];
 			result.TopLeftY = vp.xy.min[1];

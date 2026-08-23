@@ -47,7 +47,7 @@ namespace lotus::gpu::backends::directx12 {
 	}
 
 	std::pair<swap_chain, format> context::create_swap_chain_for_window(
-		system::platforms::windows::window &wnd, device&, command_queue &q,
+		system::platforms::windows::window &wnd, device &dev, command_queue &q,
 		usize num_frames, std::span<const format> formats
 	) {
 		swap_chain result = nullptr;
@@ -104,7 +104,10 @@ namespace lotus::gpu::backends::directx12 {
 		));
 		_details::assert_dx(swap_chain->QueryInterface(IID_PPV_ARGS(&result._swap_chain)));
 
-		result._synchronization.resize(num_frames, nullptr);
+		result._notify_fence.reserve(num_frames);
+		for (usize i = 0; i < num_frames; ++i) {
+			result._notify_fence.emplace_back(dev.create_fence(synchronization_state::set));
+		}
 
 		return { result, result_format };
 	}

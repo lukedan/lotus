@@ -50,7 +50,7 @@ namespace lotus::system::platforms::windows {
 		switch (msg) {
 		case WM_SIZE:
 			if (sys_wnd->on_resize) {
-				window_events::resize info(cvec2u32(LOWORD(lparam), HIWORD(lparam)));
+				window_events::resize info(cvec2f64(LOWORD(lparam), HIWORD(lparam)));
 				sys_wnd->on_resize(info);
 			}
 			return 0;
@@ -81,7 +81,7 @@ namespace lotus::system::platforms::windows {
 			}
 			if (sys_wnd->on_mouse_move) {
 				window_events::mouse::move info(
-					cvec2i(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)), _get_modifier_key_mask(wparam)
+					cvec2f64(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)), _get_modifier_key_mask(wparam)
 				);
 				sys_wnd->on_mouse_move(info);
 			}
@@ -104,7 +104,7 @@ namespace lotus::system::platforms::windows {
 		case WM_MBUTTONDOWN:
 			if (sys_wnd->on_mouse_button_down) {
 				window_events::mouse::button_down info(
-					cvec2i(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)),
+					cvec2f64(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)),
 					_get_mouse_button_from_message(msg), _get_modifier_key_mask(wparam)
 				);
 				sys_wnd->on_mouse_button_down(info);
@@ -118,7 +118,7 @@ namespace lotus::system::platforms::windows {
 		case WM_MBUTTONUP:
 			if (sys_wnd->on_mouse_button_up) {
 				window_events::mouse::button_up info(
-					cvec2i(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)),
+					cvec2f64(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)),
 					_get_mouse_button_from_message(msg), _get_modifier_key_mask(wparam)
 				);
 				sys_wnd->on_mouse_button_up(info);
@@ -130,8 +130,8 @@ namespace lotus::system::platforms::windows {
 				POINT pos = { GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam) };
 				_details::assert_win32(ScreenToClient(sys_wnd->_hwnd, &pos));
 				window_events::mouse::scroll info(
-					cvec2i(pos.x, pos.y),
-					cvec2f(0.0f, GET_WHEEL_DELTA_WPARAM(wparam) / static_cast<f32>(WHEEL_DELTA)),
+					cvec2f64(pos.x, pos.y),
+					cvec2f32(0.0f, GET_WHEEL_DELTA_WPARAM(wparam) / static_cast<f32>(WHEEL_DELTA)),
 					_get_modifier_key_mask(wparam)
 				);
 				sys_wnd->on_mouse_scroll(info);
@@ -142,8 +142,8 @@ namespace lotus::system::platforms::windows {
 				POINT pos = { GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam) };
 				_details::assert_win32(ScreenToClient(sys_wnd->_hwnd, &pos));
 				window_events::mouse::scroll info(
-					cvec2i(pos.x, pos.y),
-					cvec2f(GET_WHEEL_DELTA_WPARAM(wparam) / static_cast<f32>(WHEEL_DELTA), 0.0f),
+					cvec2f64(pos.x, pos.y),
+					cvec2f32(GET_WHEEL_DELTA_WPARAM(wparam) / static_cast<f32>(WHEEL_DELTA), 0.0f),
 					_get_modifier_key_mask(wparam)
 				);
 				sys_wnd->on_mouse_scroll(info);

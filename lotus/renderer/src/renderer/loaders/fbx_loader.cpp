@@ -187,23 +187,23 @@ namespace lotus::renderer::fbx {
 
 			// if we use indices, all the sub meshes will share vertex, uv, and normal buffers, so there will only be
 			// one element in mesh_positions, mesh_normals, and mesh_uvs
-			std::vector<std::vector<cvec3f>> mesh_positions = { { } };
-			std::vector<std::vector<cvec3f>> mesh_normals = { { } };
-			std::vector<std::vector<cvec2f>> mesh_uvs = { { } };
+			std::vector<std::vector<cvec3f32>> mesh_positions = { { } };
+			std::vector<std::vector<cvec3f32>> mesh_normals = { { } };
+			std::vector<std::vector<cvec2f32>> mesh_uvs = { { } };
 			std::vector<std::vector<u32>> mesh_indices;
 
 			int vert_count = mesh->GetControlPointsCount();
 			if (can_use_indices) {
 				for (int i_vert = 0; i_vert < vert_count; ++i_vert) {
 					const auto &v = control_points[i_vert];
-					mesh_positions[0].emplace_back(cvec3d(v[0], v[1], v[2]).into<f32>());
+					mesh_positions[0].emplace_back(cvec3f64(v[0], v[1], v[2]).into<f32>());
 					if (normals) {
 						int i_norm = i_vert;
 						if (normals->GetReferenceMode() == fbxsdk::FbxGeometryElement::eIndexToDirect) {
 							i_norm = normals->GetIndexArray()[i_norm];
 						}
 						const auto &n = normals->GetDirectArray()[i_norm];
-						mesh_normals[0].emplace_back(cvec3d(n[0], n[1], n[2]).into<f32>());
+						mesh_normals[0].emplace_back(cvec3f64(n[0], n[1], n[2]).into<f32>());
 					}
 					if (uvs) {
 						int i_uv = i_vert;
@@ -211,7 +211,7 @@ namespace lotus::renderer::fbx {
 							i_uv = uvs->GetIndexArray()[i_uv];
 						}
 						const auto &uv = uvs->GetDirectArray()[i_uv];
-						mesh_uvs[0].emplace_back(cvec2d(uv[0], 1.0 - uv[1]).into<f32>());
+						mesh_uvs[0].emplace_back(cvec2f64(uv[0], 1.0 - uv[1]).into<f32>());
 					}
 				}
 				int poly_count = mesh->GetPolygonCount();
@@ -276,7 +276,7 @@ namespace lotus::renderer::fbx {
 						} else {
 							v = control_points[i_vert];
 						}
-						mesh_positions[material_index].emplace_back(cvec3d(v[0], v[1], v[2]).into<f32>());
+						mesh_positions[material_index].emplace_back(cvec3f64(v[0], v[1], v[2]).into<f32>());
 						if (normals) {
 							fbxsdk::FbxVector4 n;
 							if (!mesh->GetPolygonVertexNormal(i_poly, i_pt, n)) {
@@ -285,7 +285,7 @@ namespace lotus::renderer::fbx {
 									mesh->GetName(), i_poly, i_pt
 								);
 							}
-							mesh_normals[material_index].emplace_back(cvec3d(n[0], n[1], n[2]).into<f32>());
+							mesh_normals[material_index].emplace_back(cvec3f64(n[0], n[1], n[2]).into<f32>());
 						}
 						if (uvs) {
 							fbxsdk::FbxVector2 uv;
@@ -296,7 +296,7 @@ namespace lotus::renderer::fbx {
 									mesh->GetName(), i_poly, i_pt
 								);
 							}
-							mesh_uvs[material_index].emplace_back(cvec2d(uv[0], 1.0 - uv[1]).into<f32>());
+							mesh_uvs[material_index].emplace_back(cvec2f64(uv[0], 1.0 - uv[1]).into<f32>());
 						}
 					};
 
@@ -529,7 +529,7 @@ namespace lotus::renderer::fbx {
 			// TODO
 
 
-			mat_data->properties.albedo_multiplier    = cvec4f(1.0f, 1.0f, 1.0f, 1.0f);
+			mat_data->properties.albedo_multiplier    = cvec4f32(1.0f, 1.0f, 1.0f, 1.0f);
 			mat_data->properties.normal_scale         = 1.0f;
 			mat_data->properties.metalness_multiplier = 1.0f;
 			mat_data->properties.roughness_multiplier = 1.0f;
@@ -551,9 +551,9 @@ namespace lotus::renderer::fbx {
 
 		// load instances
 		if (instance_loaded_callback) {
-			std::vector<std::pair<fbxsdk::FbxNode*, mat44f>> stack;
+			std::vector<std::pair<fbxsdk::FbxNode*, mat44f32>> stack;
 			if (auto *root = scene->GetRootNode()) {
-				stack.emplace_back(root, mat44f::identity());
+				stack.emplace_back(root, mat44f32::identity());
 			}
 			while (!stack.empty()) {
 				auto [node, parent_trans] = stack.back();
@@ -567,14 +567,14 @@ namespace lotus::renderer::fbx {
 					geom_matrix.SetS(node->GetGeometricScaling(fbxsdk::FbxNode::eSourcePivot));
 				}
 				auto matrix = node->EvaluateLocalTransform() * geom_matrix;
-				mat44f local_trans = uninitialized;
+				mat44f32 local_trans = uninitialized;
 				for (usize y = 0; y < 4; ++y) {
 					for (usize x = 0; x < 4; ++x) {
 						// transposed
 						local_trans(y, x) = static_cast<f32>(matrix[static_cast<int>(x)][static_cast<int>(y)]);
 					}
 				}
-				mat44f node_trans = parent_trans * local_trans;
+				mat44f32 node_trans = parent_trans * local_trans;
 
 				if (auto *mesh = node->GetMesh()) {
 					auto mesh_it = geometries.find(mesh->GetUniqueID());

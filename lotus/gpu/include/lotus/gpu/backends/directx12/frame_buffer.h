@@ -28,33 +28,13 @@ namespace lotus::gpu::backends::directx12 {
 		swap_chain(std::nullptr_t) {
 		}
 
-		/// Returns the number of images in this swapchain.
-		[[nodiscard]] u32 get_image_count() const {
-			return static_cast<u32>(_synchronization.size());
-		}
-		/// Calls \p IDXGISwapChain1::GetBuffer().
-		[[nodiscard]] image2d get_image(u32);
-		/// Updates all elements in \ref _synchronization.
-		void update_synchronization_primitives(std::span<const back_buffer_synchronization>);
-
 		/// Returns whether this object contains a valid swap chain.
 		[[nodiscard]] bool is_valid() const {
 			return _swap_chain;
 		}
 	private:
-		/// Cached synchronization primitives for a back buffer.
-		struct _cached_back_buffer_synchronization {
-			/// Initializes all fields to \p nullptr.
-			_cached_back_buffer_synchronization(std::nullptr_t) : notify_fence(nullptr), next_fence(nullptr) {
-			}
-
-			gpu::fence *notify_fence; ///< Fence to be notified when this back buffer has finished presenting.
-			gpu::fence *next_fence; ///< Fence for the next frame.
-		};
-
 		_details::com_ptr<IDXGISwapChain3> _swap_chain; ///< The swap chain.
-		// TODO allocator
-		std::vector<_cached_back_buffer_synchronization> _synchronization; ///< Synchronization for back buffers.
+		std::vector<fence> _notify_fence; ///< Fences to notify when an image is presented.
 	};
 
 	/// A number of \p D3D12_CPU_DESCRIPTOR_HANDLE objects that are used for color and depth-stencil descriptors.

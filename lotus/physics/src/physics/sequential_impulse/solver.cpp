@@ -66,9 +66,9 @@ namespace lotus::physics::solvers::sequential_impulse {
 		inverse_inertia2 = rot2 * contact.body2->properties.inverse_inertia * rot2.transposed();
 
 		points.resize(contact.contact_points.size(), zero);
-		for (usize pi = 0; pi < contact.contact_points.size(); ++pi) {
-			const constraints::rigid_body_contact::point &point = contact.contact_points[pi];
-			point_data &pdata = points[pi];
+		for (usize cpi = 0; cpi < contact.contact_points.size(); ++cpi) {
+			const constraints::rigid_body_contact::point &point = contact.contact_points[cpi];
+			point_data &pdata = points[cpi];
 			pdata.offset1 = contact.body1->state.position.orientation.rotate(point.local_position1);
 			pdata.offset2 = contact.body2->state.position.orientation.rotate(point.local_position2);
 			{ // compute normal effective mass
@@ -101,8 +101,8 @@ namespace lotus::physics::solvers::sequential_impulse {
 	}
 
 	void solver::_contact_constraint_data::velocity_update(const constraints::rigid_body_contact &contact) {
-		for (usize pi = 0; pi < points.size(); ++pi) {
-			point_data &pdata = points[pi];
+		for (usize cpi = 0; cpi < points.size(); ++cpi) {
+			point_data &pdata = points[cpi];
 
 			const vec3 rel_velocity =
 				contact.body1->state.velocity.get_velocity_at(pdata.offset1) -
@@ -273,9 +273,9 @@ namespace lotus::physics::solvers::sequential_impulse {
 					const constraints::hinge &hinge = physics_world->hinges[hi];
 					hinge_data[hi].prepare(hinge, baumgarte_coeff);
 				}
-				for (usize pi = 0; pi < physics_world->pins.size(); ++pi) {
-					const constraints::pin &pin = physics_world->pins[pi];
-					pin_data[pi].prepare(pin, baumgarte_coeff);
+				for (usize pni = 0; pni < physics_world->pins.size(); ++pni) {
+					const constraints::pin &pin = physics_world->pins[pni];
+					pin_data[pni].prepare(pin, baumgarte_coeff);
 				}
 			}
 
@@ -294,9 +294,9 @@ namespace lotus::physics::solvers::sequential_impulse {
 					const _hinge_constraint_data &hdata = hinge_data[hi];
 					hdata.apply_impulses_for_delta_lambda(hdata.lambda, hinge);
 				}
-				for (usize pi = 0; pi < physics_world->pins.size(); ++pi) {
-					const constraints::pin &pin = physics_world->pins[pi];
-					const _pin_constraint_data &pdata = pin_data[pi];
+				for (usize pni = 0; pni < physics_world->pins.size(); ++pni) {
+					const constraints::pin &pin = physics_world->pins[pni];
+					const _pin_constraint_data &pdata = pin_data[pni];
 					pdata.apply_impulses_for_delta_lambda(pdata.lambda, pin);
 				}
 			}

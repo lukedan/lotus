@@ -46,9 +46,23 @@ namespace lotus::collision::contact {
 		const vec3 norm_world = s1.orientation.rotate(vec3(0.0f, 0.0f, 1.0f));
 		const vec3 norm_local2 = s2.orientation.inverse().rotate(norm_world);
 		const vec3 plane_pos = s2.global_to_local(s1.position);
+
+		// find most aligned face on the polygon
+		scalar min_dot = vec::dot(p2.faces[0].normal, norm_local2);
+		usize face_index = 0;
+		for (usize i = 1; i < p2.faces.size(); ++i) {
+			const scalar dotv = vec::dot(p2.faces[i].normal, norm_local2);
+			if (dotv < min_dot) {
+				min_dot = dotv;
+				face_index = i;
+			}
+		}
+
+		// test vertices on the most aligned face
 		contact_manifold result;
 		result.normal = norm_world;
-		for (const vec3 &vert : p2.vertices) {
+		for (const vertex_id vert_id : p2.faces[face_index].vertex_indices) {
+			const vec3 vert = p2.get_vertex(vert_id);
 			const scalar depth = vec::dot(vert - plane_pos, norm_local2);
 			if (depth < 0.0f) {
 				const vec3 projected_pos = s2.local_to_global(vert) - norm_world * depth;

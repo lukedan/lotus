@@ -160,6 +160,27 @@ namespace lotus::physics {
 			return _timestamp;
 		}
 
+		/// Returns the number of contacts.
+		[[nodiscard]] u32 get_num_contacts() const {
+			u32 result = 0;
+			for_each_contact([&](const constraints::rigid_body_contact&) {
+				++result;
+			});
+			return result;
+		}
+		/// Returns the number of springs.
+		[[nodiscard]] u32 get_num_springs() const {
+			return static_cast<u32>(springs.size());
+		}
+		/// Returns the number of pins.
+		[[nodiscard]] u32 get_num_pins() const {
+			return static_cast<u32>(pins.size());
+		}
+		/// Returns the number of hinges.
+		[[nodiscard]] u32 get_num_hinges() const {
+			return static_cast<u32>(hinges.size());
+		}
+
 		vec3 gravity = zero; ///< Gravity.
 		/// Enlarges all objects by this threshold for preventing flickering contacts.
 		scalar collision_threshold = 0.001f;

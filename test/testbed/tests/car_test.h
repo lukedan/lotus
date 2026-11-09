@@ -130,6 +130,7 @@ public:
 						uquats::identity()
 					)
 				))->this_body;
+				wheel.rotational_symmetry_axis = vec3(1.0f, 0.0f, 0.0f);
 				_wheels.emplace_back(side, index, _world.hinges.size(), wheel);
 
 				{ // attach wheel to body

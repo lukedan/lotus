@@ -47,9 +47,16 @@ namespace lotus::physics {
 		/// Performs explicit time integration on body position. This function does not update previous state.
 		void position_integration(scalar dt) {
 			state.position.position += dt * state.velocity.linear;
+
+			const scalar axis_len = rotational_symmetry_axis.squared_norm();
+			vec3 angular_vel = state.velocity.angular;
+			if (axis_len > 0.0f) {
+				const vec3 axis_ws = state.position.orientation.rotate(rotational_symmetry_axis);
+				angular_vel -= vec::dot(angular_vel, axis_ws) * axis_ws / axis_len;
+			}
 			state.position.orientation = quatu::normalize(
 				state.position.orientation +
-				0.5f * dt * quat::from_vec3_xyz(state.velocity.angular) * state.position.orientation
+				0.5f * dt * quat::from_vec3_xyz(angular_vel) * state.position.orientation
 			);
 		}
 
@@ -66,6 +73,9 @@ namespace lotus::physics {
 		body_state prev_state = uninitialized; ///< Body state after the previous timestep.
 		vec3 applied_impulse = zero; ///< Impulse applied externally.
 		vec3 applied_torque = zero; ///< Torque applied externally.
+		/// Local space axis around which the geometry is symmetric. Zero means none. When applying angular velocity,
+		/// the component that aligns with this axis is removed.
+		vec3 rotational_symmetry_axis = zero;
 		void *user_data; ///< User data.
 	};
 	/// Data associated with a single particle.

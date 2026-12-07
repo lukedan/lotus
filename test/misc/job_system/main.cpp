@@ -30,28 +30,28 @@ int main() {
 		job_system::resource_handle h4 = jman.create_resource<i64>();
 		jman.schedule_multi_job<10000>(multiply_by_2, { h1 }, { h2 }, count);
 		jman.schedule_mono_job(
-			static_cast<std::tuple<>(*)(const std::vector<i32>&)>([](const std::vector<i32>&) -> std::tuple<> {
+			+[](const std::vector<i32>&) -> std::tuple<> {
 				log().debug("Multiply done");
 				return {};
-			}),
+			},
 			{ h2 }, {}
 		);
 		jman.schedule_multi_job<10000>(add_1, { h2 }, { h3 }, count);
 		jman.schedule_mono_job(
-			static_cast<std::tuple<>(*)(const std::vector<i32>&)>([](const std::vector<i32>&) -> std::tuple<> {
+			+[](const std::vector<i32>&) -> std::tuple<> {
 				log().debug("Add done");
 				return {};
-			}),
+			},
 			{ h3 }, {}
 		);
 		jman.schedule_mono_job(
-			static_cast<std::tuple<i64>(*)(std::vector<i32>&)>([](std::vector<i32> &in) -> std::tuple<i64> {
+			+[](std::vector<i32> &in) -> std::tuple<i64> {
 				i64 res = 0;
 				for (const i32 x : in) {
 					res += x;
 				}
 				return { res };
-			}),
+			},
 			{ h3 }, { h4 }
 		);
 		const auto res = jman.get_resource_value_blocking<i64>(h4);

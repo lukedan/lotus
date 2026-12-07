@@ -327,6 +327,72 @@ namespace lotus::physics::solvers::sequential_impulse {
 #pragma endregion
 
 
+#pragma region "Spring Constraints"
+	void solver::_spring_constraint_data::prepare(const constraints::spring &spring) {
+		offset1 = spring.body1 ? spring.body1->state.position.orientation.rotate(spring.local_position1) : zero;
+		offset2 = spring.body2 ? spring.body2->state.position.orientation.rotate(spring.local_position2) : zero;
+		inverse_inertia1 = spring.body1 ? spring.body1->get_rotated_inverse_inertia() : zero;
+		inverse_inertia2 = spring.body2 ? spring.body2->get_rotated_inverse_inertia() : zero;
+		const vec3 offset =
+			(spring.body1 ? spring.body1->state.position.position + offset1 : offset1) -
+			(spring.body2 ? spring.body2->state.position.position + offset2 : offset2);
+		delta_x = offset.norm() - spring.initial_length;
+		normalized_offset = vecu::normalize(offset);
+
+		damping_term = 0.0f;
+		if (spring.damping > 0.0f) {
+			mat33s sum_inertia_terms = zero;
+			if (spring.body1) {
+				damping_term += spring.body1->properties.inverse_mass;
+				const mat33s r1x = vec::cross_matrix(offset1);
+				sum_inertia_terms += r1x * inverse_inertia1 * r1x;
+			}
+			if (spring.body2) {
+				damping_term += spring.body2->properties.inverse_mass;
+				const mat33s r2x = vec::cross_matrix(offset2);
+				sum_inertia_terms += r2x * inverse_inertia2 * r2x;
+			}
+			damping_term -= (normalized_offset.transposed() * sum_inertia_terms * normalized_offset)[0];
+			damping_term *= spring.damping;
+		}
+	}
+
+	void solver::_spring_constraint_data::velocity_update(const constraints::spring &spring, scalar delta_time) {
+		scalar new_lambda = 0.0f;
+
+		// spring term
+		const scalar stiffness = delta_x > 0.0f ? spring.stretched_stiffness : spring.compressed_stiffness;
+		new_lambda += stiffness * delta_x;
+
+		// damping term
+		if (spring.damping > 0.0f) {
+			vec3 rel_velocity = zero;
+			if (spring.body1) {
+				const body_velocity &v1 = spring.body1->state.velocity;
+				rel_velocity += v1.linear + vec::cross(v1.angular, offset1);
+			}
+			if (spring.body2) {
+				const body_velocity &v2 = spring.body2->state.velocity;
+				rel_velocity -= v2.linear + vec::cross(v2.angular, offset2);
+			}
+			new_lambda += spring.damping * vec::dot(normalized_offset, rel_velocity);
+		}
+
+		new_lambda *= delta_time / (-damping_term * delta_time - 1.0f);
+
+		apply_impulses_for_delta_lambda(new_lambda - lambda, spring);
+		lambda = new_lambda;
+	}
+
+	void solver::_spring_constraint_data::apply_impulses_for_delta_lambda(
+		scalar delta_lambda, const constraints::spring &spring
+	) const {
+		const vec3 impulse = delta_lambda * normalized_offset;
+		_apply_impulses(spring.body1, spring.body2, inverse_inertia1, inverse_inertia2, offset1, offset2, impulse);
+	}
+#pragma endregion
+
+
 	void solver::timestep(scalar full_dt, job_system::manager &job_man) {
 		profiler::scope p1;
 
@@ -354,27 +420,6 @@ namespace lotus::physics::solvers::sequential_impulse {
 				b.velocity_integration(substep_dt, physics_world->gravity, zero);
 			}
 
-			// apply spring forces
-			// TODO implicit formulation
-			for (const constraints::spring &spring : physics_world->springs) {
-				const vec3 diff = spring.get_global_position1() - spring.get_global_position2();
-				const scalar diff_len = diff.norm();
-				const scalar stretch = diff_len - spring.initial_length;
-				const scalar force_mag =
-					(stretch > 0.0f ? spring.stretched_stiffness : spring.compressed_stiffness) * stretch;
-				const vec3 impulse = diff * (substep_dt * force_mag / diff_len);
-				if (spring.body1) {
-					spring.body1->apply_impulse_immediate(
-						spring.body1->state.position.orientation.rotate(spring.local_position1), -impulse
-					);
-				}
-				if (spring.body2) {
-					spring.body2->apply_impulse_immediate(
-						spring.body2->state.position.orientation.rotate(spring.local_position2), impulse
-					);
-				}
-			}
-
 			constraints.prepare_all(baumgarte_coeff);
 
 			if (substep > 0) {
@@ -382,7 +427,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 			}
 
 			for (u32 iter = 0; iter < num_velocity_iterations; ++iter) {
-				constraints.velocity_iteration();
+				constraints.velocity_iteration(substep_dt);
 			}
 
 			for (const std::unique_ptr<world::body_data> &body_data : physics_world->get_bodies()) {
@@ -422,6 +467,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 		contacts(w.get_num_contacts(), zero),
 		hinges(w.get_num_hinges(), zero),
 		pins(w.get_num_pins(), zero),
+		springs(w.get_num_springs(), zero),
 		physics_world(&w) {
 	}
 
@@ -436,12 +482,13 @@ namespace lotus::physics::solvers::sequential_impulse {
 			++contact_index;
 		});
 		for (usize hi = 0; hi < physics_world->hinges.size(); ++hi) {
-			const constraints::hinge &hinge = physics_world->hinges[hi];
-			hinges[hi].prepare(hinge, baumgarte);
+			hinges[hi].prepare(physics_world->hinges[hi], baumgarte);
 		}
 		for (usize pni = 0; pni < physics_world->pins.size(); ++pni) {
-			const constraints::pin &pin = physics_world->pins[pni];
-			pins[pni].prepare(pin, baumgarte);
+			pins[pni].prepare(physics_world->pins[pni], baumgarte);
+		}
+		for (usize si = 0; si < physics_world->springs.size(); ++si) {
+			springs[si].prepare(physics_world->springs[si]);
 		}
 	}
 
@@ -466,9 +513,14 @@ namespace lotus::physics::solvers::sequential_impulse {
 			const _pin_constraint_data &pdata = pins[pni];
 			pdata.apply_impulses_for_delta_lambda(pdata.lambda, pin);
 		}
+		for (usize si = 0; si < physics_world->springs.size(); ++si) {
+			const constraints::spring &spring = physics_world->springs[si];
+			const _spring_constraint_data &sdata = springs[si];
+			sdata.apply_impulses_for_delta_lambda(sdata.lambda, spring);
+		}
 	}
 
-	void solver::_timestep_constarints::velocity_iteration() {
+	void solver::_timestep_constarints::velocity_iteration(scalar delta_time) {
 		profiler::scope p;
 
 		{
@@ -483,6 +535,9 @@ namespace lotus::physics::solvers::sequential_impulse {
 		}
 		for (usize ci = 0; ci < physics_world->pins.size(); ++ci) {
 			pins[ci].velocity_update(physics_world->pins[ci]);
+		}
+		for (usize ci = 0; ci < physics_world->springs.size(); ++ci) {
+			springs[ci].velocity_update(physics_world->springs[ci], delta_time);
 		}
 	}
 

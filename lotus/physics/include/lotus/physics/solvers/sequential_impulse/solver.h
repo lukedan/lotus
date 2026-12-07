@@ -6,6 +6,7 @@
 #include "lotus/physics/constraints/contact.h"
 #include "lotus/physics/constraints/hinge.h"
 #include "lotus/physics/constraints/pin.h"
+#include "lotus/physics/constraints/spring.h"
 
 namespace lotus::job_system {
 	class manager;
@@ -61,7 +62,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 			_contact_constraint_data(zero_t) {
 			}
 
-			/// Precomputes necessary information for the given contact constraint.
+			/// Precomputes velocity-independent information for the given contact constraint.
 			void prepare(const constraints::rigid_body_contact&, scalar baumgarte_coeff, scalar collision_threshold);
 			/// Iterates over all contact points and updates the impulse estimates and body velocities.
 			void velocity_update(const constraints::rigid_body_contact&);
@@ -85,7 +86,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 			_hinge_constraint_data(zero_t) {
 			}
 
-			/// Precomputes necessary information for the given hinge constraint.
+			/// Precomputes velocity-independent information for the given hinge constraint.
 			void prepare(const constraints::hinge&, scalar baumgarte_coeff);
 			/// Updates the torque estimate and body velocities.
 			void velocity_update(const constraints::hinge&);
@@ -114,7 +115,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 				mat33s inv_i1, mat33s inv_i2, scalar inv_m1, scalar inv_m2, vec3 o1, vec3 o2
 			);
 
-			/// Precomputes necessary information for the given pin constraint.
+			/// Precomputes velocity-independent information for the given pin constraint.
 			void prepare(const constraints::pin&, scalar baumgarte_coeff);
 			/// Updates the impulse estimate and body velocities.
 			void velocity_update(const constraints::pin&);
@@ -122,6 +123,28 @@ namespace lotus::physics::solvers::sequential_impulse {
 			void position_update(const constraints::pin&, scalar coefficient);
 			/// Applies impulses to the bodies corresponding to the given delta lambda value.
 			void apply_impulses_for_delta_lambda(vec3 delta_lambda, const constraints::pin&) const;
+		};
+		struct _spring_constraint_data {
+			vec3 offset1 = zero; ///< Offset of the attachment point from the first body's center of mass.
+			vec3 offset2 = zero; ///< Offset of the attachment point from the second body's center of mass.
+			mat33s inverse_inertia1 = zero; ///< Rotated inverse inertia of the first body.
+			mat33s inverse_inertia2 = zero; ///< Rotated inverse inertia of the second body.
+			vec3 normalized_offset = zero; ///< Normalized direction of the spring.
+			scalar delta_x = 0.0f; ///< Length difference from rest state.
+			scalar damping_term = 0.0f; ///< Term in the denominator related to damping.
+
+			scalar lambda = 0.0f; ///< Total applied impulse.
+
+			/// Zero initialization.
+			_spring_constraint_data(zero_t) {
+			}
+
+			/// Precomputes velocity-independent information for the given spring constraint.
+			void prepare(const constraints::spring&);
+			/// Updates the impulse estimate and body velocities.
+			void velocity_update(const constraints::spring&, scalar delta_time);
+			/// Applies impulses to the bodies corresponding to the given delta lambda value.
+			void apply_impulses_for_delta_lambda(scalar delta_lambda, const constraints::spring&) const;
 		};
 
 		/// Data for all constraints during the time step.
@@ -132,6 +155,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 			std::vector<_contact_constraint_data> contacts; ///< Contact data.
 			std::vector<_hinge_constraint_data> hinges; ///< Hinge data.
 			std::vector<_pin_constraint_data> pins; ///< Pin data.
+			std::vector<_spring_constraint_data> springs; ///< Spring data.
 			world *physics_world = nullptr; ///< The physics world.
 
 			/// Prepares all constraints for one substep.
@@ -139,7 +163,7 @@ namespace lotus::physics::solvers::sequential_impulse {
 			/// Applies stored impulses in all contacts onto the bodies.
 			void apply_existing_impulses() const;
 			/// Updates the velocities of all bodies once.
-			void velocity_iteration();
+			void velocity_iteration(scalar delta_time);
 			/// Updates the positions of all bodies once.
 			void position_iteration(scalar collision_threshold, scalar coefficient);
 		};

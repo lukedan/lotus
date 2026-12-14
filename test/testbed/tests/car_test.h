@@ -1,5 +1,7 @@
 #pragma once
 
+#include "lotus/utils/damped_oscillator.h"
+
 #include "../physics_test.h"
 
 class car_test : public physics_test {
@@ -57,7 +59,6 @@ public:
 			body_props = body_poly_props.get_body_properties(_body_density);
 		}
 
-		lotus::physics::body_properties wheel_props = lotus::uninitialized;
 		{
 			const auto wtype = static_cast<wheel_type>(_wheel_type);
 			std::vector<vec3> _wheel_verts;
@@ -74,7 +75,7 @@ public:
 			}
 			auto [wheel_poly, wheel_poly_props] = lotus::collision::shapes::convex_polyhedron::bake(_wheel_verts);
 			_wheel_shape = lotus::collision::shape::create(std::move(wheel_poly));
-			wheel_props = wheel_poly_props.get_body_properties(_wheel_density);
+			_wheel_properties = wheel_poly_props.get_body_properties(_wheel_density);
 		}
 
 		_body = &_world.add_body(lotus::physics::body::create(
@@ -121,11 +122,12 @@ public:
 					spring.initial_length = _spring_length_full;
 					spring.compressed_stiffness = _suspension_stiffness;
 					spring.stretched_stiffness = _suspension_stiffness;
+					spring.damping = _suspension_damping;
 				}
 
 				// create wheel
 				lotus::physics::body &wheel = _world.add_body(lotus::physics::body::create(
-					_wheel_shape, wheel_material, wheel_props, lotus::physics::body_state::stationary_at(
+					_wheel_shape, wheel_material, _wheel_properties, lotus::physics::body_state::stationary_at(
 						vec3(side_sign * 0.5f * _width, _initial_pos_y - 0.5f * _body_size[1] - _body_lift, z),
 						uquats::identity()
 					)
@@ -212,11 +214,29 @@ public:
 		physics_test::gui();
 
 		ImGui::Separator();
+		ImGui::Text("Wheel Mass: %g", _wheel_properties.mass);
+
+		ImGui::Separator();
 		ImGui::SliderFloat("Suspension Stiffness", &_suspension_stiffness, 0.0f, 10000000.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
+		ImGui::SliderFloat("Suspension Damping", &_suspension_damping, 0.0f, 10.0f);
+		{
+			lotus::damped_oscillator::properties<scalar> spring_props = lotus::zero;
+			spring_props.mass = _wheel_properties.mass;
+			spring_props.stiffness = _suspension_stiffness;
+			spring_props.damping_coefficient = _suspension_damping;
+			const lotus::damped_oscillator::derived_properties<scalar> spring_derived_props = spring_props.compute_derived_properties();
+			ImGui::Text("Suspension Undamped Frequency: %g", spring_derived_props.undamped_frequency);
+			ImGui::Text("Suspension Damping Ratio: %g", spring_derived_props.damping_ratio);
+			ImGui::Text("Suspension Frequency: %g", spring_derived_props.get_underdamped_frequency());
+			ImGui::Text("Suspension Decay: %g", spring_derived_props.get_underdamped_exponential_decay());
+		}
 		ImGui::SliderFloat("Spring Length Initial", &_spring_length_initial, 0.1f, _spring_length_full);
 		ImGui::SliderFloat("Spring Length Full", &_spring_length_full, 0.1f, 1.0f);
+
+		ImGui::Separator();
+		ImGui::SliderFloat("Body Width", &_width, 1.0f, 5.0f);
 		ImGui::SliderFloat("Wheel Spacing", &_wheel_spacing, 1.0f, 10.0f);
-		ImGui::SliderFloat("Width", &_width, 1.0f, 5.0f);
+		ImGui::SliderFloat("Wheel Density", &_wheel_density, 0.0f, 10000.0f);
 		ImGui::SliderFloat("Arm Length", &_arm_length, 0.0f, 2.0f);
 		ImGui::SliderFloat("Body Lift", &_body_lift, -1.0f, 1.0f);
 		ImGui::SliderFloat3("Body Size", _body_size, 0.0f, 10.0f);
@@ -285,6 +305,7 @@ private:
 	lotus::collision::shape _arm_shape;
 	lotus::collision::shape _body_shape;
 	lotus::collision::shape _plane_shape;
+	lotus::physics::body_properties _wheel_properties = lotus::uninitialized;
 
 	lotus::physics::body *_body = nullptr;
 	std::vector<wheel_info> _wheels;
@@ -296,6 +317,7 @@ private:
 
 	f32 _arm_length = 0.8f;
 	f32 _suspension_stiffness = 100000.0f;
+	f32 _suspension_damping = 0.0f;
 	f32 _spring_length_initial = 0.5f;
 	f32 _spring_length_full = 0.6f;
 	f32 _spring_position = 0.1f;

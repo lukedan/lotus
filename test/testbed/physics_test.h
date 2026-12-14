@@ -141,7 +141,7 @@ private:
 
 	void _solver_gui(lotus::physics::solvers::sequential_impulse::solver &solver) const {
 		ImGui_SliderT<u32>("Num Velocity Iterations", &solver.num_velocity_iterations, 1, 100);
-		ImGui_SliderT<u32>("Num Position Iterations", &solver.num_position_iterations, 1, 100);
+		ImGui_SliderT<u32>("Num Position Iterations", &solver.num_position_iterations, 0, 100);
 		ImGui_SliderT<u32>("Num Substeps", &solver.num_substeps, 1, 100);
 		ImGui_SliderT<scalar>("Baumgarte Stabilization", &solver.baumgarte_stabilization, 0.0f, 100.0f);
 		ImGui_SliderT<scalar>("Position Iteration Coefficient", &solver.position_iteration_coefficient, 0.0f, 2.0f);
